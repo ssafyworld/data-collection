@@ -5,7 +5,7 @@ from unittest import mock
 from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase, TestCase
 
-from apps.board.sources import allcon, thinkgood, thinkyou, wevity
+from apps.board.sources import thinkyou, wevity
 from apps.board.management.commands import fetch_contests
 from apps.board.models import ContestPost
 from apps.board.services import exclude_reason, is_contest, is_dev_related, save_contests
@@ -105,57 +105,6 @@ class EligibilityTests(SimpleTestCase):
                 self.assertIs(open_to_public(targets), expected)
 
 
-class AllconTests(SimpleTestCase):
-    def test_reads_fields_from_html_fragments(self):
-        data = {
-            "rows": [
-                {
-                    "cl_srl": "545786",
-                    "cl_title": "<a href='/view/contest/545786'><span class='badge'>NEW</span>해커톤</a>",
-                    "cl_status": "<span class='badge cl_status2'>접수중</span><br>D-27",
-                    "cl_date": "26.12.02~27.01.04",
-                    "cl_host": "데이콘",
-                    "cl_cate": "<span class='badge'>과학·공학·학술</span><span class='badge'>대학생</span>",
-                }
-            ]
-        }
-
-        [result] = allcon.parse(data)
-
-        self.assertEqual(
-            result,
-            Contest(
-                "545786",
-                "해커톤",
-                "https://www.all-con.co.kr/view/contest/545786",
-                "데이콘",
-                date(2027, 1, 4),
-                "접수중",
-                "대학생",
-            ),
-        )
-
-
-class ThinkgoodTests(SimpleTestCase):
-    def test_keeps_only_listing_fields(self):
-        data = {
-            "listJsonData": [
-                {
-                    "contest_pk": 113462,
-                    "program_nm": "에이전트 해커톤",
-                    "host_company": "주최 기관",
-                    "finish_dt": "2026-12-21 20:00:00.0",
-                    "email": "person@example.com",
-                }
-            ]
-        }
-
-        [result] = thinkgood.parse(data)
-
-        self.assertEqual(result.deadline, date(2026, 12, 21))
-        self.assertNotIn("person@example.com", repr(result))
-
-
 class ThinkyouTests(SimpleTestCase):
     def test_skips_header_and_notice_rows(self):
         html = """
@@ -243,9 +192,7 @@ class FetchContestsCommandTests(SimpleTestCase):
 
         with (
             mock.patch.object(wevity, "fetch", side_effect=ValueError("개편")),
-            mock.patch.object(allcon, "fetch", return_value=results),
-            mock.patch.object(thinkgood, "fetch", return_value=[]),
-            mock.patch.object(thinkyou, "fetch", return_value=[]),
+            mock.patch.object(thinkyou, "fetch", return_value=results),
             mock.patch.object(fetch_contests, "body_text", return_value=""),
             mock.patch.object(fetch_contests.time, "sleep"),
             self.assertRaisesMessage(CommandError, "위비티"),
@@ -303,9 +250,9 @@ class SaveContestsTests(TestCase):
 
     def test_merges_same_contest_from_other_sites(self):
         found = [
-            self.item("올콘", "1", "매일경제 매경 AladdinX AI 창업경진대회", organizer="매일경…"),
+            self.item("위비티", "1", "매일경제 매경 AladdinX AI 창업경진대회", organizer="매일경…"),
             self.item("씽유", "2", "매경 AladdinX AI 창업경진대회", organizer="매일경제"),
-            self.item("올콘", "3", "비 마이 에이전트 Be My Agent 공모전"),
+            self.item("위비티", "3", "비 마이 에이전트 Be My Agent 공모전"),
             self.item("씽유", "4", "비 마이 에이전트(Be My Agent) 공모전"),
         ]
 
@@ -316,20 +263,20 @@ class SaveContestsTests(TestCase):
 
     def test_keeps_different_contests_apart(self):
         found = [
-            self.item("올콘", "1", "제1회 서울 AI 아이디어 공모전"),
+            self.item("위비티", "1", "제1회 서울 AI 아이디어 공모전"),
             self.item("씽유", "2", "제2회 서울 AI 아이디어 공모전"),
             self.item("씽유", "3", "부산 데이터 해커톤 경진대회"),
             self.item("씽유", "4", "부산 데이터 해커톤 경진대회 청소년 부문"),
-            self.item("올콘", "5", "제1회 서울 AI 아이디어 공모전", deadline=date(2027, 12, 8)),
+            self.item("위비티", "5", "제1회 서울 AI 아이디어 공모전", deadline=date(2027, 12, 8)),
         ]
 
         self.assertEqual(save_contests(found)[1], 0)
 
     def test_update_keeps_hidden_flag(self):
-        save_contests([self.item("올콘", "1", "처음 제목")])
+        save_contests([self.item("위비티", "1", "처음 제목")])
         ContestPost.objects.update(is_hidden=True)
 
-        save_contests([self.item("올콘", "1", "바뀐 제목", deadline=date(2026, 12, 20))])
+        save_contests([self.item("위비티", "1", "바뀐 제목", deadline=date(2026, 12, 20))])
 
         post = ContestPost.objects.get()
         self.assertEqual((post.title, post.deadline, post.is_hidden), ("바뀐 제목", date(2026, 12, 20), True))

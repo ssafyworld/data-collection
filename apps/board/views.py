@@ -30,6 +30,6 @@ class ContestListView(generics.ListAPIView):
         recent = timezone.now() - timedelta(days=UNDATED_VISIBLE_DAYS)
         return (
             ContestPost.objects.filter(is_hidden=False)
-            .filter(Q(deadline__gte=timezone.localdate()) | Q(deadline=None, last_seen_at__gte=recent))
+            .filter(Q(deadline__gte=timezone.localdate()) | Q(deadline=None, last_collected_at__gte=recent))
             .order_by(F("deadline").asc(nulls_last=True), "id")
         )

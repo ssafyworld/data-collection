@@ -11,8 +11,7 @@ class ContestPost(models.Model):
     organizer = models.CharField("주최", max_length=200, blank=True)
     deadline = models.DateField("마감일", null=True, blank=True)
     is_hidden = models.BooleanField("숨김", default=False)
-    first_seen_at = models.DateTimeField("처음 수집", auto_now_add=True)
-    last_seen_at = models.DateTimeField("마지막 수집")
+    last_collected_at = models.DateTimeField("마지막 수집")
 
     class Meta:
         verbose_name = "공모전"

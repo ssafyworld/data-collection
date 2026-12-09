@@ -9,12 +9,12 @@ from apps.board.models import ContestPost
 
 def make_post(external_id, deadline_in=None, seen_days_ago=0, **fields):
     return ContestPost.objects.create(
-        source="올콘",
+        source="위비티",
         external_id=external_id,
         title=f"대회 {external_id}",
         url=f"https://example.com/{external_id}",
         deadline=None if deadline_in is None else timezone.localdate() + timedelta(days=deadline_in),
-        last_seen_at=timezone.now() - timedelta(days=seen_days_ago),
+        last_collected_at=timezone.now() - timedelta(days=seen_days_ago),
         **fields,
     )
 

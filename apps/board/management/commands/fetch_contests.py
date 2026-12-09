@@ -4,10 +4,10 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from apps.board.services import exclude_reason, is_contest, is_dev_related, save_contests
-from apps.board.sources import allcon, thinkgood, thinkyou, wevity
+from apps.board.sources import thinkyou, wevity
 from apps.board.sources.base import body_text
 
-SOURCES = (wevity, allcon, thinkgood, thinkyou)
+SOURCES = (wevity, thinkyou)
 
 
 class Command(BaseCommand):

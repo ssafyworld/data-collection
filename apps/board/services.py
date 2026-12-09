@@ -154,7 +154,7 @@ def save_contests(found):
                 post.deadline = post.deadline or contest.deadline
         if post.pk in seen:
             merged += 1
-        post.last_seen_at = now
+        post.last_collected_at = now
         post.save()
         seen.add(post.pk)
 
